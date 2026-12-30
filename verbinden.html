@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Buddy verbinden – Scubook</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<style>
+  :root{ --bg:#ffffff; --text:#0b2b33; --dim:#54707a; --line:#e3ebee; --main:#007a87; --on-main:#ffffff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#071a20; --text:#eaf6f8; --dim:#9db7bf; --line:#1d3941; --main:#4fd1d9; --on-main:#04252a; } }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:var(--bg); color:var(--text); font:17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main{ width:100%; max-width:400px; text-align:center; }
+  img{ width:84px; height:84px; border-radius:20px; }
+  h1{ font-size:28px; line-height:1.15; letter-spacing:-.03em; margin:22px 0 10px; overflow-wrap:anywhere; }
+  p{ margin:0; color:var(--dim); }
+  a.button{ display:block; margin:28px 0 24px; padding:16px; border-radius:16px; background:var(--main); color:var(--on-main); font-weight:600; text-decoration:none; }
+  a.button:focus-visible{ outline:3px solid var(--text); outline-offset:3px; }
+  .hint{ font-size:15px; border-top:1px solid var(--line); padding-top:20px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img src="app_icon.png" alt="" />
+  <h1 id="title">Einladung ungültig</h1>
+  <p id="text">Der Link ist unvollständig. Bitte lass dir den QR-Code noch einmal zeigen.</p>
+  <a class="button" id="open" hidden>In Scubook öffnen</a>
+  <p class="hint" id="hint" hidden>Du brauchst dafür die App Scubook auf diesem Handy. Hast du sie noch nicht, lass dich zum Test einladen und öffne diesen Link danach erneut.</p>
+</main>
+<script>
+  // Die Angaben stehen hinter dem # und werden nicht an den Server übertragen.
+  function show() {
+    const raw = location.hash.slice(1);
+    const v = new URLSearchParams(raw);
+    const name = (v.get("n") || "").trim().slice(0, 100);
+    if (!/^[\w-]{22}$/.test(v.get("b") || "") || !/^[\w-]{43}$/.test(v.get("k") || "") || !name) return;
+    document.getElementById("title").textContent = name + " möchte sich mit dir verbinden";
+    document.getElementById("text").textContent = "Dann könnt ihr euch gemeinsame Tauchgänge bestätigen und ins eigene Logbuch übernehmen.";
+    const open = document.getElementById("open");
+    open.href = "scubook://connect?" + new URLSearchParams({ b: v.get("b"), k: v.get("k"), n: name });
+    open.hidden = false;
+    document.getElementById("hint").hidden = false;
+  }
+  show();
+  addEventListener("hashchange", show);
+</script>
+</body>
+</html>
