@@ -164,6 +164,21 @@
     background: linear-gradient(135deg, var(--glow), #7ce8ff);
     box-shadow: 0 12px 24px -10px rgba(77,216,255,0.55);
   }
+  a.confirm-btn{ display:block; text-decoration:none; }
+  .ghost-btn{
+    appearance:none; cursor:pointer;
+    width:100%;
+    margin-top: 10px;
+    padding: 14px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text);
+    font: 700 15px/1.2 inherit;
+    font-family: inherit;
+  }
+  .confirm-btn:focus-visible, .ghost-btn:focus-visible{ outline: 3px solid #fff; outline-offset: 3px; }
+  .choice-note{ font-size: 13px; line-height: 1.5; color: var(--text-dim); margin-top: -6px; }
   .confirm-btn:disabled{ opacity:0.55; cursor:default; box-shadow:none; }
   .confirm-btn:active:not(:disabled){ transform: translateY(1px); }
 
@@ -280,6 +295,15 @@
       <p>Diese Bestätigungsanfrage wurde zurückgezogen. Bitte die Person, die dich gebeten hat, um einen neuen Link.</p>
     </div>
 
+    <div id="stepChoose" class="step">
+      <h1 id="chooseTitle">Warst du bei diesem Tauchgang dabei?</h1>
+      <a class="confirm-btn" id="openApp">In Scubook öffnen</a>
+      <div class="choice-note">Bestätigen und den Tauchgang ins eigene Logbuch übernehmen. Dafür brauchst du die App Scubook auf diesem Handy.</div>
+      <div class="error-text" id="openHint" hidden>Scubook hat sich nicht geöffnet? Dann bestätige einfach ohne App.</div>
+      <button class="ghost-btn" id="withoutApp">Ohne App bestätigen</button>
+      <div class="choice-note">Du meldest dich dafür kurz mit Google an.</div>
+    </div>
+
     <div id="stepSignIn" class="step">
       <h1>Diesen Tauchgang bestätigen</h1>
       <p>Wenn du dabei warst, melde dich kurz mit Google an – deine E-Mail-Adresse wird dabei angezeigt, damit die Bestätigung nachvollziehbar bleibt.</p>
@@ -314,7 +338,7 @@
 
   <div class="footer-note">
     Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende ·
-    <a href="https://jan92lpr.github.io/logbuchapp-legal/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
+    <a href="https://jan92lpr.github.io/scubook-legal/datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>
   </div>
 
 </div>
@@ -468,8 +492,41 @@
       // statt den Nutzer faelschlich zu blockieren -- der Worker prueft
       // beim eigentlichen Bestaetigen ohnehin nochmal verbindlich.
     }
+    if (appLink) {
+      showStep('stepChoose');
+    } else {
+      startSignIn();
+    }
+  }
+
+  function startSignIn() {
     showStep('stepSignIn');
     initGoogle();
+  }
+
+  // Weg in die App: die Angaben dafuer stehen hinter dem # und werden nicht
+  // an den Server uebertragen. Aeltere Links haben keine -- dann gibt es nur
+  // die Bestaetigung ohne App.
+  const appLink = (function () {
+    const v = new URLSearchParams(location.hash.slice(1));
+    const name = (v.get('n') || '').trim().slice(0, 100);
+    const dive = v.get('d') || '';
+    if (!/^[\w-]{22}$/.test(v.get('b') || '') || !/^[\w-]{43}$/.test(v.get('k') || '') ||
+        !name || !/^[\w-]{1,8000}$/.test(dive)) return null;
+    document.getElementById('chooseTitle').textContent =
+      'Warst du bei diesem Tauchgang mit ' + name + ' dabei?';
+    document.getElementById('ownerHint').textContent = name;
+    return 'scubook://connect?' + new URLSearchParams({ b: v.get('b'), k: v.get('k'), n: name, d: dive });
+  })();
+  if (appLink) {
+    const open = document.getElementById('openApp');
+    open.href = appLink;
+    open.addEventListener('click', function () {
+      setTimeout(function () {
+        if (!document.hidden) document.getElementById('openHint').hidden = false;
+      }, 2000);
+    });
+    document.getElementById('withoutApp').addEventListener('click', startSignIn);
   }
   checkActiveAndProceed();
 
